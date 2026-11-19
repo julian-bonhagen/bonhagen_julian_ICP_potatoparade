@@ -10,9 +10,6 @@ Process - input processed (direction of control, magnintude)
 Output - draw new frames pixels, sound, haptic (senses)
 (Store)
 
-Goals:
-Rules:
-Freedom:
 
 '''
 import pygame as pg
@@ -24,10 +21,14 @@ from utils import *
 
 class Game:
     def __init__(self):
+        #prepare pygame
         pg.init()
+        #prepares mixer module to play sounds/music
         pg.mixer.init()
+        #display is a module with a function set_mode that sets up the screen
         self.screen = pg.display.set_mode((WIDTH, HEIGHT))
         print('game class initialized')
+        #instantiate clock object to control time
         self.clock = pg.time.Clock()
         self.running = True
         self.playing = True
@@ -35,11 +36,14 @@ class Game:
         self.highscore = 0
 
     def load_data(self, map):
+        # game directory, uses path module from os 
         self.game_dir = path.dirname(__file__)
-        #^^ game directory, uses path module from os 
+        #creates a path to highscore file
         self.game_save_file = path.join(self.game_dir, "highscore.txt")
+        #path to images and sounds folders
         self.img_dir = path.join(self.game_dir, 'images')
         self.snd_dir = path.join(self.game_dir, 'sounds')
+
         self.map = Map(path.join(self.game_dir, map))
          ################# sound handling ####################
         self.snd_dir = path.join(self.game_dir, 'sounds')
@@ -75,7 +79,7 @@ class Game:
         self.all_pews = pg.sprite.Group()
         
 
-
+        #creating the map and instantiating the player class
         for row, tiles in enumerate(self.map.data):
             for col, tile in enumerate(tiles):
                 if tile == '1':
@@ -89,8 +93,8 @@ class Game:
         for row, tiles in enumerate(self.map.data):
                     for col, tile in enumerate(tiles):
                         if tile == 'P':
-                            
                             self.player = Player(self, col, row)
+        #loads and plays background music in a loop
         pg.mixer.music.load(path.join(self.snd_dir, "background_music.ogg"))
         pg.mixer.music.play(loops=-1)
         
@@ -101,7 +105,7 @@ class Game:
             #sets the delta time property and runs the tick function at FPS/1000
             self.dt = self.clock.tick(FPS) /1000
             self.events() #this gets player input
-            self.update() #this updates the gate
+            self.update() #this updates the game
             self.draw() #this draws sprites
 
     def events(self): 
@@ -134,6 +138,7 @@ class Game:
         self.draw_text("Frames per second: " + str(floor(1/self.dt) ), 24, WHITE, WIDTH/2, HEIGHT/4)
         self.draw_text(f"Coins: {self.player.coins}" , 24, WHITE, WIDTH/2, HEIGHT/8)
         self.draw_text(f"Highscore: {self.highscore}" , 24, WHITE, WIDTH/2, HEIGHT/11)
+        self.draw_text(f"HP: {self.player.hp}" , 24, WHITE, WIDTH/2, HEIGHT/16)
         pg.display.flip()
 
 if __name__ == "__main__":

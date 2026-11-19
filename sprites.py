@@ -59,6 +59,11 @@ class Player(Sprite):
         self.current_frame = 0
         self.last_update = 0
         #accounting for the states of the player
+
+
+        self.hit_cooldown = Cooldown()
+        self.invulnerable_duration = 1
+        self.hp = 100
         self.coins = 0
         self.jumping = False
         self.moving = False
@@ -100,8 +105,8 @@ class Player(Sprite):
         print(mpos)
         targetx = mpos[0]
         targety = mpos[1]
-        dx = targetx - self.rect.center.x
-        dy = targety - self.rect.center.y
+        dx = targetx - self.rect.centerx
+        dy = targety - self.rect.centery
         angle = atan2(dy, dx)
         speed_x = 10 * cos(angle)
         speed_y = 10 * sin(angle)
@@ -189,6 +194,24 @@ class Player(Sprite):
         self.rect.center = self.hit_rect.center
 
 
+        self.hit_cooldown.ticking()
+        #begins counting cooldown time for mob hits
+
+        #damage player only if the cooldown time (1 second) has passed
+        if self.hit_cooldown.delta >= self.invulnerable_duration:
+            if pg.sprite.spritecollide(self, self.game.all_mobs, False):
+                self.hp -= 10
+                #start new immunity period
+                self.hit_cooldown.event_time = self.hit_cooldown.current_time
+
+                #when you die, end game and check highscore
+                if self.hp <= 0:
+                    if self.game.score > self.game.highscore:
+                        self.game.highscore = self.game.score
+                    self.game.playing = False
+                    print("game over")
+                
+                
 #new object type Wall that is green
 
 # class Wall(Sprite):
@@ -229,7 +252,7 @@ class Mob(Sprite):
         self.rect.x = x
         self.rect.y = y
         # self.vx, self.vy = 0,0
-        self.speed = -100
+        self.speed = 100
         self.vel = vec(1,0)
         self.pos = vec(x,y) * TILESIZE
         # self.x = x * TILESIZE

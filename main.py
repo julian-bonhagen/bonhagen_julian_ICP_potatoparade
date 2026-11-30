@@ -10,8 +10,8 @@ Process - input processed (direction of control, magnintude)
 Output - draw new frames pixels, sound, haptic (senses)
 (Store)
 
-
 '''
+
 import pygame as pg
 from os import path
 from settings import *
@@ -133,12 +133,12 @@ class Game:
 
 
     def draw(self):
-        self.screen.fill(BLUE)
+        self.screen.fill(GREEN)
         self.all_sprites.draw(self.screen)
         self.draw_text("Frames per second: " + str(floor(1/self.dt) ), 24, WHITE, WIDTH/2, HEIGHT/4)
         self.draw_text(f"Coins: {self.player.coins}" , 24, WHITE, WIDTH/2, HEIGHT/8)
         self.draw_text(f"Highscore: {self.highscore}" , 24, WHITE, WIDTH/2, HEIGHT/11)
-        self.draw_text(f"HP: {self.player.hp}" , 24, WHITE, WIDTH/2, HEIGHT/16)
+        self.draw_text(f"HP: {self.player.hp}" , 24, HP_COLOR, WIDTH/2, HEIGHT/16)
         pg.display.flip()
 
 if __name__ == "__main__":

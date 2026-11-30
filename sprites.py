@@ -201,6 +201,7 @@ class Player(Sprite):
         if self.hit_cooldown.delta >= self.invulnerable_duration:
             if pg.sprite.spritecollide(self, self.game.all_mobs, False):
                 self.hp -= 10
+            
                 #start new immunity period
                 self.hit_cooldown.event_time = self.hit_cooldown.current_time
 
@@ -320,8 +321,8 @@ class Particle(Sprite):
         self.groups = game.all_sprites, game.all_particles
         Sprite.__init__(self, self.groups)
         self.game = game
-        self.image = pg.Surface((TILESIZE/4, TILESIZE/4))
-        self.image.fill(GREEN)
+        self.image = pg.Surface((TILESIZE/8, TILESIZE/8))
+        self.image.fill(GOLD)
         self.rect = self.image.get_rect()
         self.vel = vec(randint(-180,180), randint(-180,180))
         self.pos = vec(x, y)
@@ -353,7 +354,7 @@ class Wall(Sprite):
         Sprite.__init__(self, self.groups)
         self.game = game
         self.image = pg.Surface((TILESIZE, TILESIZE))
-        self.image.fill(GREEN)
+        self.image.fill(BROWN)
         self.rect = self.image.get_rect()
         self.rect.x = x
         self.rect.y = y

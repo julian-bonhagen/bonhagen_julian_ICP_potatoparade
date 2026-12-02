@@ -162,10 +162,11 @@ class Player(Sprite):
                 self.cofric = -.01
 
 
-        print(self.vel)
+
+
 
         
-        print(str(len(self.game.all_particles)))
+        # print(str(len(self.game.all_particles)))
         self.acc.x += self.vel.x * PLAYER_FRIC
         self.acc.y += self.vel.y * PLAYER_FRIC
         self.vel += self.acc
@@ -181,7 +182,7 @@ class Player(Sprite):
             self.coins += 1
             self.game.score += 1
             self.game.pickup_snd.play()
-            for i in range (100):
+            for i in range (50):
                 Particle(self.game, hits[0].rect.x, hits[0].rect.y)
                 hits[0].kill()
             print(str(len(self.game.all_particles)))
@@ -255,10 +256,14 @@ class Mob(Sprite):
         # self.vx, self.vy = 0,0
         self.speed = 100
         self.vel = vec(1,0)
-        self.pos = vec(x,y) * TILESIZE
+        self.pos = vec(x,y) * TILESIZE + vec(TILESIZE / 2, TILESIZE / 2)
         # self.x = x * TILESIZE
         # self.y = y * TILESIZE
-        self.hit_rect = MOB_HIT_RECT
+
+        #Makes a copy for each mob hit rect
+        self.hit_rect = MOB_HIT_RECT.copy()
+
+
         # animation stuff
         # start with current frames and last update at zero so we can cycle through animations
         self.current_frame = 0
@@ -268,6 +273,10 @@ class Mob(Sprite):
         self.moving = False
         print("player instance created")
         self.load_images()
+
+
+        self.hit_rect.center = self.pos
+        self.rect.center = self.pos
     def load_images(self):
             self.idle_frames = [self.spritesheet.get_image(64,0, TILESIZE,TILESIZE), self.spritesheet.get_image(96,0, TILESIZE,TILESIZE)]
     def animate(self):
@@ -303,7 +312,7 @@ class Mob(Sprite):
         self.follow(self.game.player)
         self.hit_rect.centerx = self.pos.x
         if collide_with_walls(self, self.game.all_walls, 'x'):
-                print("x collide")
+                # print("x collide")
                 self.speed *= -1
 
 
@@ -330,9 +339,7 @@ class Particle(Sprite):
         self.speed = 5
         self.countdown = Cooldown()
         self.countdown.event_time = floor(pg.time.get_ticks() / 1000)
-        print("I created a particle")
-        print(self.rect.x)
-        print(self.rect.y)
+        
 
 
     def update(self):
@@ -342,7 +349,7 @@ class Particle(Sprite):
         # self.rect.y += self.speed * randint(-5, 5)
         if self.countdown.delta > 1:
             self.kill()
-            print(str(len(self.game.all_particles)))
+           
         self.rect.x = self.pos.x
         self.rect.y = self.pos.y
 

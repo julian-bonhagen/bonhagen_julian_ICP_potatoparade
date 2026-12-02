@@ -12,6 +12,36 @@ Output - draw new frames pixels, sound, haptic (senses)
 
 '''
 
+
+# #11111111111111111111111111111111
+# 1M............................M1
+# 1.....U...........M......M.....1
+# 1.M............................1
+# 1..........2.......P...........1
+# 1.......1111111111111111..M....1
+# 1...U..........................1
+# 1...........CCC................1
+# 1.................U............1
+# 1..............................1
+# 1..............................1
+# 1.....C................C.......1
+# 1..............................1
+# 1.......1111111111111111.......1
+# 1..............................1
+# 1..........CIIII...............1
+# 1.......1111111111111111.......1
+# 1.....1..................1.....1
+# 1......1....IIIII.C.....1......1
+# 1.......1111111111111111.......1
+# 1.......M......................1
+# 1...................C..........1
+# 1M.........C..................M1
+# 11111111111111111111111111111111
+#prompted gemini to give me an example of ...
+#added to utils and integraated into _ class
+
+
+#gemini helped with 
 import pygame as pg
 from os import path
 from settings import *
@@ -138,7 +168,7 @@ class Game:
         self.draw_text("Frames per second: " + str(floor(1/self.dt) ), 24, WHITE, WIDTH/2, HEIGHT/4)
         self.draw_text(f"Coins: {self.player.coins}" , 24, WHITE, WIDTH/2, HEIGHT/8)
         self.draw_text(f"Highscore: {self.highscore}" , 24, WHITE, WIDTH/2, HEIGHT/11)
-        self.draw_text(f"HP: {self.player.hp}" , 24, HP_COLOR, WIDTH/2, HEIGHT/16)
+        self.draw_text(f"HP: {self.player.hp}" , 24, RED, WIDTH/2, HEIGHT/16)
         pg.display.flip()
 
 if __name__ == "__main__":

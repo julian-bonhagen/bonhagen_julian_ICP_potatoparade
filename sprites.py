@@ -70,7 +70,7 @@ class Player(Sprite):
         self.cofric = -0.1
         self.load_images()
         
-        print("player instance created")
+        # print("player instance created")
 
 
 #gets player input
@@ -154,12 +154,12 @@ class Player(Sprite):
         if abs(self.vel.y) < 0.1:
             self.vel.y = 0
         self.pos += self.vel * self.game.dt + 0.5 * self.acc * (self.game.dt ** 2)
-        tile_hits = pg.sprite.spritecollide(self, self.game.all_coins, True)
-        if tile_hits:
-            if tile_hits[0].variant == "ice":
-                self.cofric = -0.001
-            else:
-                self.cofric = -.01
+        # tile_hits = pg.sprite.spritecollide(self, self.game.all_coins, True)
+        # if tile_hits:
+        #     if tile_hits[0].variant == "ice":
+        #         self.cofric = -0.001
+        #     else:
+        #         self.cofric = -.01
 
 
 
@@ -185,7 +185,7 @@ class Player(Sprite):
             for i in range (50):
                 Particle(self.game, hits[0].rect.x, hits[0].rect.y)
                 hits[0].kill()
-            print(str(len(self.game.all_particles)))
+            # print(str(len(self.game.all_particles)))
 
     
         self.hit_rect.centerx = self.pos.x
@@ -201,16 +201,25 @@ class Player(Sprite):
         #damage player only if the cooldown time (1 second) has passed
         if self.hit_cooldown.delta >= self.invulnerable_duration:
             if pg.sprite.spritecollide(self, self.game.all_mobs, False):
-                self.hp -= 10
+                self.hp -= MOB_DAMAGE
+                self.game.hurt_snd.play()
+
             
                 #start new immunity period
                 self.hit_cooldown.event_time = self.hit_cooldown.current_time
 
                 #when you die, end game and check highscore
                 if self.hp <= 0:
+                    pg.mixer.music.stop()
+                    self.game.go_snd.play()
+                    self.game.playing = False
+                    self.game.show_go_screen()
                     if self.game.score > self.game.highscore:
                         self.game.highscore = self.game.score
-                    self.game.playing = False
+                        with open(path.join(self.game.game_dir, self.game.game_save_file), 'w') as f:
+                            f.write(str(self.game.score))
+                    
+                   
                     print("game over")
                 
                 
@@ -254,7 +263,7 @@ class Mob(Sprite):
         self.rect.x = x
         self.rect.y = y
         # self.vx, self.vy = 0,0
-        self.speed = 100
+        self.speed = MOB_SPEED
         self.vel = vec(1,0)
         self.pos = vec(x,y) * TILESIZE + vec(TILESIZE / 2, TILESIZE / 2)
         # self.x = x * TILESIZE
@@ -271,7 +280,7 @@ class Mob(Sprite):
         # accounting for the states of the player
         self.jumping = False
         self.moving = False
-        print("player instance created")
+        # print("player instance created")
         self.load_images()
 
 
@@ -330,20 +339,20 @@ class Particle(Sprite):
         self.groups = game.all_sprites, game.all_particles
         Sprite.__init__(self, self.groups)
         self.game = game
-        self.image = pg.Surface((TILESIZE/8, TILESIZE/8))
+        self.image = pg.Surface((TILESIZE/16, TILESIZE/16))
         self.image.fill(GOLD)
         self.rect = self.image.get_rect()
         self.vel = vec(randint(-180,180), randint(-180,180))
         self.pos = vec(x, y)
         self.rect.center = self.pos
-        self.speed = 5
+        self.speed = 3
         self.countdown = Cooldown()
         self.countdown.event_time = floor(pg.time.get_ticks() / 1000)
         
 
 
     def update(self):
-        self.countdown.ticking
+        self.countdown.ticking()
         self.pos += self.vel * self.speed * self.game.dt
         # self.rect.x += self.speed * randint(-5, 5)
         # self.rect.y += self.speed * randint(-5, 5)
@@ -371,7 +380,7 @@ class Wall(Sprite):
         self.y = y*TILESIZE
         self.rect.x = self.x
         self.rect.y = self.y
-        print("wall instance created")
+        # print("wall instance created")
 
 class Coin(Sprite):
     def __init__(self, game, x, y):
@@ -391,7 +400,7 @@ class Coin(Sprite):
         self.y = y*TILESIZE
         self.rect.x = self.x
         self.rect.y = self.y
-        print("wall instance created")
+        # print("wall instance created")
 
 
 

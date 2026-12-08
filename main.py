@@ -64,6 +64,8 @@ class Game:
         self.playing = True
         self.score = 0
         self.highscore = 0
+        self.font_name = pg.font.match_font('arial')
+        
 
     def load_data(self, map):
         # game directory, uses path module from os 
@@ -78,6 +80,9 @@ class Game:
          ################# sound handling ####################
         self.snd_dir = path.join(self.game_dir, 'sounds')
         self.pickup_snd = pg.mixer.Sound(path.join(self.snd_dir, "coin_pickup.mp3"))
+        self.pickup_snd.set_volume(0.3)
+        self.hurt_snd = pg.mixer.Sound(path.join(self.snd_dir, "hurt.wav"))
+        self.go_snd = pg.mixer.Sound(path.join(self.snd_dir, "cry.mp3"))
 
         #want to see if file exists and create if not
         try:
@@ -126,7 +131,9 @@ class Game:
                             self.player = Player(self, col, row)
         #loads and plays background music in a loop
         pg.mixer.music.load(path.join(self.snd_dir, "background_music.ogg"))
+        pg.mixer.music.set_volume(0.1)
         pg.mixer.music.play(loops=-1)
+        
         
        
 
@@ -154,8 +161,7 @@ class Game:
 
 
     def draw_text(self, text, size, color, x, y):
-        font_name = pg.font.match_font('arial')
-        font = pg.font.Font(font_name, size)
+        font = pg.font.Font(self.font_name, size)
         text_surface = font.render(text, True, color)
         text_rect = text_surface.get_rect()
         text_rect.midtop = (x,y)
@@ -171,12 +177,49 @@ class Game:
         self.draw_text(f"HP: {self.player.hp}" , 24, RED, WIDTH/2, HEIGHT/16)
         pg.display.flip()
 
+    def show_go_screen(self):
+
+        #does not show death screen if user closes window
+        if not self.running:
+            return
+
+        #drawing text and black screen
+        self.screen.fill(BLACK)
+        self.draw_text("GAME OVER!", 64, RED, WIDTH / 2, HEIGHT / 4)
+        self.draw_text(f"Final Score: {self.score}", 32, WHITE, WIDTH / 2, HEIGHT / 2)
+
+        if self.score > self.highscore:
+            self.draw_text("NEW HIGH SCORE!", 28, GOLD, WIDTH / 2, HEIGHT / 2 + 45)
+        else:
+            self.draw_text(f"High Score: {self.highscore}", 28, WHITE, WIDTH / 2, HEIGHT / 2 + 45)
+
+        self.draw_text("Press ESC to quit", 22, WHITE, WIDTH / 2, HEIGHT * 3 / 4)
+        #draws text cleanly and all at once
+        pg.display.flip()
+
+        self.wait_for_key()
+
+    def wait_for_key(self):
+        pg.event.clear()  
+        waiting = True
+        while waiting:
+        #loops through new inputs to see what user is doing
+            for event in pg.event.get():
+                #if they close the window quit
+                if event.type == pg.QUIT:
+                    waiting = False
+                    self.running = False
+                #waits till key is released so it feels smoother
+                if event.type == pg.KEYUP and event.key == pg.K_ESCAPE:
+                    waiting = False
+                    self.running = False
 if __name__ == "__main__":
     g = Game()
 
 while g.running:
     g.new()
     g.run()
+    g.show_go_screen()
 
 
 

@@ -118,7 +118,7 @@ class Player(Sprite):
 
 
     def load_images(self):
-        self.idle_frames = [self.spritesheet.get_image(0,0, TILESIZE,TILESIZE), self.spritesheet.get_image(32,0, TILESIZE,TILESIZE)]
+        self.idle_frames = [self.spritesheet.get_image(0,0, TILESIZE,TILESIZE), self.spritesheet.get_image(32, 0, TILESIZE,TILESIZE), self.spritesheet.get_image(64, 0, TILESIZE,TILESIZE), self.spritesheet.get_image(96, 0, TILESIZE,TILESIZE), self.spritesheet.get_image(128, 0, TILESIZE,TILESIZE), self.spritesheet.get_image(160, 0, TILESIZE,TILESIZE)]
     
     def animate(self):
         now = pg.time.get_ticks()
@@ -365,12 +365,13 @@ class Particle(Sprite):
 
     
 class Wall(Sprite):
-    def __init__(self, game, x, y):
+    def __init__(self, game, x, y, tile_pos):
         self.groups = game.all_sprites, game.all_walls
         Sprite.__init__(self, self.groups)
         self.game = game
+        self.spritesheet = Spritesheet(path.join(self.game.img_dir, "sprite_sheet.png"))
         self.image = pg.Surface((TILESIZE, TILESIZE))
-        self.image.fill(BROWN)
+        self.image = self.spritesheet.get_image(tile_pos[0], tile_pos[1], TILESIZE, TILESIZE)
         self.rect = self.image.get_rect()
         self.rect.x = x
         self.rect.y = y
@@ -381,28 +382,73 @@ class Wall(Sprite):
         self.rect.x = self.x
         self.rect.y = self.y
         # print("wall instance created")
+
+class FloorTile(Wall):
+    def __init__(self, game, x, y, tile_pos):
+        self.groups = game.all_sprites, game.all_FloorTiles
+        Sprite.__init__(self, self.groups)
+        self.game = game
+        self.spritesheet = Spritesheet(path.join(self.game.img_dir, "sprite_sheet.png"))
+        self.image = pg.Surface((TILESIZE, TILESIZE))
+        self.image = self.spritesheet.get_image(tile_pos[0], tile_pos[1], TILESIZE, TILESIZE)
+        self.rect = self.image.get_rect()
+        self.rect.x = x
+        self.rect.y = y
+        self.vx, self.vy = 0, 0
+        self.vel = vec(0, 0)
+        self.x = x*TILESIZE
+        self.y = y*TILESIZE
+        self.rect.x = self.x
+        self.rect.y = self.y
+        # print("wall instance created")
+class SideWall(Wall):
+    def __init__(self, game, x, y, tile_pos):
+            super().__init__(game, x, y, tile_pos)
+            # print("wall instance created")
 
 class Coin(Sprite):
     def __init__(self, game, x, y):
         self.groups = game.all_sprites, game.all_coins
         Sprite.__init__(self, self.groups)
         self.game = game
+        self.spritesheet = Spritesheet(path.join(self.game.img_dir, "sprite_sheet.png"))
         self.image = pg.Surface((TILESIZE, TILESIZE))
+        self.image 
         pg.draw.circle(self.image, GOLD, (TILESIZE/2, TILESIZE/2), TILESIZE/2)
         # self.image.fill(GREEN)
         self.image.set_colorkey(BLACK)
         self.rect = self.image.get_rect()
         self.rect.x = x
         self.rect.y = y
+        self.current_frame = 0
+        self.last_update = 0
         self.vx, self.vy = 0, 0
         self.vel = vec(0, 0)
         self.x = x*TILESIZE
         self.y = y*TILESIZE
         self.rect.x = self.x
         self.rect.y = self.y
+        self.load_images()
+        self.update()
+
         # print("wall instance created")
+    def load_images(self):
+        self.idle_frames = [self.spritesheet.get_image(0,64, TILESIZE,TILESIZE), self.spritesheet.get_image(32, 64, TILESIZE,TILESIZE), self.spritesheet.get_image(64, 64, TILESIZE,TILESIZE), self.spritesheet.get_image(96, 64, TILESIZE,TILESIZE), self.spritesheet.get_image(128, 64, TILESIZE,TILESIZE), self.spritesheet.get_image(160, 64, TILESIZE,TILESIZE)]
 
-
+    
+    def animate(self):
+        now = pg.time.get_ticks()
+        # this determines when to display the next frame
+        if now - self.last_update > 350:
+            self.last_update = now
+            self.current_frame = (self.current_frame + 1) % len(self.idle_frames)
+            bottom = self.rect.bottom
+            self.image = self.idle_frames[self.current_frame]
+            self.rect = self.image.get_rect()
+            self.rect.bottom = bottom
+        
+    def update(self):
+        self.animate()
 
 
        

@@ -112,17 +112,20 @@ class Game:
         self.all_coins = pg.sprite.Group()
         self.all_particles = pg.sprite.Group()
         self.all_pews = pg.sprite.Group()
+        self.all_FloorTiles = pg.sprite.Group()
         
 
         #creating the map and instantiating the player class
         for row, tiles in enumerate(self.map.data):
             for col, tile in enumerate(tiles):
                 if tile == '1':
-                    Wall(self, col, row)
+                    Wall(self, col, row, (32, 96))
                 if tile == 'M':
                     Mob(self, col, row)
                 if tile == 'C':
                     Coin(self, col, row)
+                if tile == '.':
+                    FloorTile(self, col, row, (32, 192))
                 # if tile == 'I'
                 #     FlootTile(self, )
         for row, tiles in enumerate(self.map.data):

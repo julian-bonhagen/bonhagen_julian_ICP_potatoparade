@@ -40,6 +40,31 @@ Output - draw new frames pixels, sound, haptic (senses)
 #prompted gemini to give me an example of ...
 #added to utils and integraated into _ class
 
+#S111111111111111111111111111111S
+# S.M............C..............MS
+# S........1............1........S
+# S......11..............11......S
+# S......11..............11......S
+# S.............CC...............S
+# S..............................S
+# S..............................S
+# S..............................S
+# S...C......1111...1111......C..S
+# S..........11.......11.........S
+# S....1..111...........111..1...S
+# S....1.........P...........1...S
+# S.......1111.......1111....1...S
+# S..........1111...1111.........S
+# S..............................S
+# S....C.......1...............C.S
+# S............1.................S
+# S......11....111.....11........S
+# S.......11............11.......S
+# S........1....CC.....1.........S
+# S..............................S
+# SM.............C..............MS
+# S111111111111111111111111111111S
+
 
 #gemini helped with 
 import pygame as pg
@@ -65,7 +90,7 @@ class Game:
         self.score = 0
         self.highscore = 0
         self.font_name = pg.font.match_font('arial')
-        
+       
 
     def load_data(self, map):
         # game directory, uses path module from os 
@@ -79,7 +104,7 @@ class Game:
         self.map = Map(path.join(self.game_dir, map))
          ################# sound handling ####################
         self.snd_dir = path.join(self.game_dir, 'sounds')
-        self.pickup_snd = pg.mixer.Sound(path.join(self.snd_dir, "coin_pickup.mp3"))
+        self.pickup_snd = pg.mixer.Sound(path.join(self.snd_dir, "coin.flac"))
         self.pickup_snd.set_volume(0.3)
         self.hurt_snd = pg.mixer.Sound(path.join(self.snd_dir, "hurt.wav"))
         self.go_snd = pg.mixer.Sound(path.join(self.snd_dir, "cry.mp3"))
@@ -118,14 +143,17 @@ class Game:
         #creating the map and instantiating the player class
         for row, tiles in enumerate(self.map.data):
             for col, tile in enumerate(tiles):
+                FloorTile(self, col, row, (32, 128))
                 if tile == '1':
                     Wall(self, col, row, (32, 96))
                 if tile == 'M':
                     Mob(self, col, row)
                 if tile == 'C':
                     Coin(self, col, row)
-                if tile == '.':
-                    FloorTile(self, col, row, (32, 192))
+                # if tile == '.':
+                #     FloorTile(self, col, row, (32, 128))
+                if tile == 'S':
+                    SideWall(self, col, row, (192, 96))
                 # if tile == 'I'
                 #     FlootTile(self, )
         for row, tiles in enumerate(self.map.data):
@@ -133,7 +161,7 @@ class Game:
                         if tile == 'P':
                             self.player = Player(self, col, row)
         #loads and plays background music in a loop
-        pg.mixer.music.load(path.join(self.snd_dir, "background_music.ogg"))
+        pg.mixer.music.load(path.join(self.snd_dir, "background_music.wav"))
         pg.mixer.music.set_volume(0.1)
         pg.mixer.music.play(loops=-1)
         
@@ -173,6 +201,7 @@ class Game:
 
     def draw(self):
         self.screen.fill(GREEN)
+        self.all_FloorTiles.draw(self.screen)
         self.all_sprites.draw(self.screen)
         self.draw_text("Frames per second: " + str(floor(1/self.dt) ), 24, WHITE, WIDTH/2, HEIGHT/4)
         self.draw_text(f"Coins: {self.player.coins}" , 24, WHITE, WIDTH/2, HEIGHT/8)

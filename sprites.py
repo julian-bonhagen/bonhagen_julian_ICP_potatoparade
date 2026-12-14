@@ -6,6 +6,7 @@ from utils import *
 from random import randint
 vec = pg.math.Vector2
 from math import *
+from collections import deque
 
 #create player class with Sprite as super Class
 
@@ -55,6 +56,8 @@ class Player(Sprite):
         self.vel = vec (0,0)
         self.acc = vec(0,0)
         self.pos = vec(x, y) * TILESIZE
+        self.rect.center = self.pos
+        self.hit_rect.center = self.pos
         #start with current frames and last update at zero so we can cycle through animations
         self.current_frame = 0
         self.last_update = 0
@@ -128,14 +131,18 @@ class Player(Sprite):
                 self.current_frame = (self.current_frame + 1) % len(self.idle_frames)
                 bottom = self.rect.bottom
                 self.image = self.idle_frames[self.current_frame]
+                self.image.set_colorkey(BLACK)
                 self.rect = self.image.get_rect()
                 self.rect.bottom = bottom
+                
         elif self.moving:
             if now - self.last_update > 350:
                 self.last_update = now
                 self.current_frame = (self.current_frame + 1) % len(self.moving_frames)
                 bottom = self.rect.bottom
+                
                 self.image = self.moving_frames[self.current_frame]
+                self.image.set_colorkey(BLACK)
                 self.rect = self.image.get_rect()
                 self.rect.bottom = bottom
 
@@ -266,6 +273,7 @@ class Mob(Sprite):
         self.speed = MOB_SPEED
         self.vel = vec(1,0)
         self.pos = vec(x,y) * TILESIZE + vec(TILESIZE / 2, TILESIZE / 2)
+        self.target_pos = None
         # self.x = x * TILESIZE
         # self.y = y * TILESIZE
 
@@ -287,7 +295,7 @@ class Mob(Sprite):
         self.hit_rect.center = self.pos
         self.rect.center = self.pos
     def load_images(self):
-            self.idle_frames = [self.spritesheet.get_image(64,0, TILESIZE,TILESIZE), self.spritesheet.get_image(96,0, TILESIZE,TILESIZE)]
+            self.idle_frames = [self.spritesheet.get_image(64,32, TILESIZE,TILESIZE), self.spritesheet.get_image(96,32, TILESIZE,TILESIZE)]
     def animate(self):
             now = pg.time.get_ticks()
             if not self.jumping and not self.moving:
@@ -297,6 +305,7 @@ class Mob(Sprite):
                     self.current_frame = (self.current_frame + 1) % len(self.idle_frames)
                     bottom = self.rect.bottom
                     self.image = self.idle_frames[self.current_frame]
+                    self.image.set_colorkey(BLACK)
                     self.rect = self.image.get_rect()
                     self.rect.bottom = bottom
             elif self.moving:
@@ -305,33 +314,122 @@ class Mob(Sprite):
                     self.current_frame = (self.current_frame + 1) % len(self.moving_frames)
                     bottom = self.rect.bottom
                     self.image = self.moving_frames[self.current_frame]
+                    self.image.set_colorkey(BLACK)
                     self.rect = self.image.get_rect()
                     self.rect.bottom = bottom
 
-    def follow(self, obj):
-        # make the player follow the given object
-        direction = vec(obj.rect.centerx - self.rect.centerx, obj.rect.centery - self.rect.centery)
-        if direction.length() > 0:
-            direction = direction.normalize()
-        self.vel = direction
+   
         
+    def is_blocked(self, col, row):
+        grid = self.game.map.data
+        # Treat outside the map or wall/sidewall tiles as blocked
+        if row < 0 or row >= len(grid) or col < 0 or col >= len(grid[row]):
+            return True
+        return grid[row][col] in ("1", "S")
 
+    def find_path(self, start, goal):
+        if start == goal:
+            return [goal]
+
+        # Each item in frontier is (f_score, tile)
+        frontier = [(0, start)]
+        came_from = {start: None}
+        cost_so_far = {start: 0}
+
+        while frontier:
+            # Pick the tile with the smallest f_score
+            frontier.sort(key=lambda item: item[0])
+            _, current = frontier.pop(0)
+
+            if current == goal:
+                break
+
+            cx, cy = current
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                next_tile = (cx + dx, cy + dy)
+                if self.is_blocked(next_tile[0], next_tile[1]):
+                    continue
+
+                new_cost = cost_so_far[current] + 1
+                if next_tile not in cost_so_far or new_cost < cost_so_far[next_tile]:
+                    cost_so_far[next_tile] = new_cost
+                    # Manhattan distance estimate to the player
+                    heuristic = abs(next_tile[0] - goal[0]) + abs(next_tile[1] - goal[1])
+                    priority = new_cost + heuristic
+                    frontier.append((priority, next_tile))
+                    came_from[next_tile] = current
+
+        # Rebuild path backwards from goal to start
+        if goal not in came_from:
+            return []
+
+        path = []
+        step = goal
+        while step is not None:
+            path.append(step)
+            step = came_from[step]
+        path.reverse()
+        return path
+
+    def follow(self, obj):
+        # Only ask A* for a new tile once we reach the center of our current target tile
+        if self.target_pos is None or (self.target_pos - self.pos).length() < 6:
+            start = (int(self.hit_rect.centerx // TILESIZE), int(self.hit_rect.centery // TILESIZE))
+            goal = (int(obj.hit_rect.centerx // TILESIZE), int(obj.hit_rect.centery // TILESIZE))
+            path = self.find_path(start, goal)
+
+            if len(path) > 1:
+                next_col, next_row = path[1]
+                self.target_pos = vec(
+                    next_col * TILESIZE + TILESIZE / 2,
+                    next_row * TILESIZE + TILESIZE / 2,
+                )
+            else:
+                # Already in the same tile as the player: chase directly
+                self.target_pos = None
+                direction = obj.pos - self.pos
+                self.vel = direction.normalize() if direction.length() > 0 else vec(0, 0)
+                return
+
+        direction = self.target_pos - self.pos
+        if direction.length() > 0:
+            self.vel = direction.normalize()
+        else:
+            self.vel = vec(0, 0)
+
+       
+        # Prevent tiny upward/downward jitter when already very close on Y
+        if abs(direction.y) < 3:
+            direction.y = 0
+        if abs(direction.x) < 3:
+            direction.x = 0
+
+        if direction.length() > 0:
+            self.vel = direction.normalize()
+        else:
+            self.vel = vec(0, 0)
     def update(self):
         self.animate()
+        old_pos = self.pos.copy()
+
         self.follow(self.game.player)
+
+        self.pos += self.vel * self.speed * self.game.dt
+
         self.hit_rect.centerx = self.pos.x
-        if collide_with_walls(self, self.game.all_walls, 'x'):
-                # print("x collide")
-                self.speed *= -1
-
-
+        collide_with_walls(self, self.game.all_walls, 'x')
 
         self.hit_rect.centery = self.pos.y
         collide_with_walls(self, self.game.all_walls, 'y')
-        self.pos += self.vel * self.speed * self.game.dt
-        self.rect.center = self.pos
 
+        self.pos.x = self.hit_rect.centerx
+        self.pos.y = self.hit_rect.centery
         self.rect.center = self.hit_rect.center
+
+        # If the mob got blocked and barely moved, force a new path next frame
+        if (self.pos - old_pos).length() < 0.2:
+            self.target_pos = None
+
 
 
 class Particle(Sprite):
@@ -372,6 +470,7 @@ class Wall(Sprite):
         self.spritesheet = Spritesheet(path.join(self.game.img_dir, "sprite_sheet.png"))
         self.image = pg.Surface((TILESIZE, TILESIZE))
         self.image = self.spritesheet.get_image(tile_pos[0], tile_pos[1], TILESIZE, TILESIZE)
+        self.image.set_colorkey(BLACK)
         self.rect = self.image.get_rect()
         self.rect.x = x
         self.rect.y = y
@@ -385,12 +484,13 @@ class Wall(Sprite):
 
 class FloorTile(Wall):
     def __init__(self, game, x, y, tile_pos):
-        self.groups = game.all_sprites, game.all_FloorTiles
+        self.groups = game.all_FloorTiles
         Sprite.__init__(self, self.groups)
         self.game = game
         self.spritesheet = Spritesheet(path.join(self.game.img_dir, "sprite_sheet.png"))
         self.image = pg.Surface((TILESIZE, TILESIZE))
         self.image = self.spritesheet.get_image(tile_pos[0], tile_pos[1], TILESIZE, TILESIZE)
+        self.image.set_colorkey(BLACK)
         self.rect = self.image.get_rect()
         self.rect.x = x
         self.rect.y = y
@@ -413,8 +513,8 @@ class Coin(Sprite):
         self.game = game
         self.spritesheet = Spritesheet(path.join(self.game.img_dir, "sprite_sheet.png"))
         self.image = pg.Surface((TILESIZE, TILESIZE))
-        self.image 
-        pg.draw.circle(self.image, GOLD, (TILESIZE/2, TILESIZE/2), TILESIZE/2)
+        # self.image 
+        # pg.draw.circle(self.image, GOLD, (TILESIZE/2, TILESIZE/2), TILESIZE/2)
         # self.image.fill(GREEN)
         self.image.set_colorkey(BLACK)
         self.rect = self.image.get_rect()
@@ -433,19 +533,26 @@ class Coin(Sprite):
 
         # print("wall instance created")
     def load_images(self):
-        self.idle_frames = [self.spritesheet.get_image(0,64, TILESIZE,TILESIZE), self.spritesheet.get_image(32, 64, TILESIZE,TILESIZE), self.spritesheet.get_image(64, 64, TILESIZE,TILESIZE), self.spritesheet.get_image(96, 64, TILESIZE,TILESIZE), self.spritesheet.get_image(128, 64, TILESIZE,TILESIZE), self.spritesheet.get_image(160, 64, TILESIZE,TILESIZE)]
+        self.idle_frames = [
+            self.spritesheet.get_image(0,64, TILESIZE,TILESIZE),
+            self.spritesheet.get_image(32, 64, TILESIZE,TILESIZE),
+            self.spritesheet.get_image(64, 64, TILESIZE,TILESIZE),
+            self.spritesheet.get_image(96, 64, TILESIZE,TILESIZE),
+            self.spritesheet.get_image(128, 64, TILESIZE,TILESIZE),
+            self.spritesheet.get_image(160, 64, TILESIZE,TILESIZE)
+        ]
 
     
     def animate(self):
         now = pg.time.get_ticks()
-        # this determines when to display the next frame
         if now - self.last_update > 350:
             self.last_update = now
             self.current_frame = (self.current_frame + 1) % len(self.idle_frames)
-            bottom = self.rect.bottom
+            pos = self.rect.topleft
             self.image = self.idle_frames[self.current_frame]
+            self.image.set_colorkey(BLACK)
             self.rect = self.image.get_rect()
-            self.rect.bottom = bottom
+            self.rect.topleft = pos
         
     def update(self):
         self.animate()

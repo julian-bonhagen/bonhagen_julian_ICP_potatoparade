@@ -71,6 +71,7 @@ class Player(Sprite):
         self.jumping = False
         self.moving = False
         self.cofric = -0.1
+        self.facing_right = True
         self.load_images()
         
         # print("player instance created")
@@ -85,11 +86,13 @@ class Player(Sprite):
             # self.vx = -PLAYER_SPEED
             # self.vel.x = -PLAYER_SPEED
             self.acc.x = -PLAYER_ACC
+            self.facing_right = False
 
         if keys[pg.K_d] or keys[pg.K_RIGHT]:
             # self.vx = PLAYER_SPEED
             # self.vel.x = PLAYER_SPEED
             self.acc.x = PLAYER_ACC
+            self.facing_right = True
         if keys[pg.K_w] or keys[pg.K_UP]:
             # self.vy = -PLAYER_SPEED
             # self.vel.y = -PLAYER_SPEED
@@ -129,11 +132,15 @@ class Player(Sprite):
             if now - self.last_update > 350:
                 self.last_update = now
                 self.current_frame = (self.current_frame + 1) % len(self.idle_frames)
-                bottom = self.rect.bottom
-                self.image = self.idle_frames[self.current_frame]
-                self.image.set_colorkey(BLACK)
-                self.rect = self.image.get_rect()
-                self.rect.bottom = bottom
+                
+            bottom = self.rect.bottom
+            frame = self.idle_frames[self.current_frame]
+            if not self.facing_right:
+                frame = pg.transform.flip(frame, True, False)
+            self.image = frame
+            self.image.set_colorkey(BLACK)
+            self.rect = self.image.get_rect()
+            self.rect.bottom = bottom
                 
         elif self.moving:
             if now - self.last_update > 350:
@@ -147,9 +154,10 @@ class Player(Sprite):
                 self.rect.bottom = bottom
 
     def update(self):
-        self.animate()
+        
         self.acc = vec(0,0)
         self.get_keys()
+        self.animate()
         self.acc.x += self.vel.x * self.cofric
         self.acc.y += self.vel.y * self.cofric
         self.vel += self.acc
@@ -277,7 +285,7 @@ class Mob(Sprite):
         # this provides us wtih raster images for use in animation or otherwise
         self.spritesheet = self.game.spritesheet
         self.image = pg.Surface((TILESIZE, TILESIZE))
-        self.image = self.spritesheet.get_image(64,0,TILESIZE, TILESIZE)
+        self.image = self.spritesheet.get_image(0, 32, TILESIZE, TILESIZE)
         self.image.set_colorkey(BLACK)
         # self.image.fill(WHITE)
         self.rect = self.image.get_rect()
@@ -289,6 +297,8 @@ class Mob(Sprite):
         self.pos = vec(x,y) * TILESIZE + vec(TILESIZE / 2, TILESIZE / 2)
         self.target_pos = None
         self.detect_radius = TILESIZE * 12
+        self.facing_right = True
+        self.chasing = False
 
         self.wander_timer = 0
         self.wander_delay = randint(1000, 2500)
@@ -303,7 +313,8 @@ class Mob(Sprite):
         # animation stuff
         # start with current frames and last update at zero so we can cycle through animations
         self.current_frame = 0
-        self.last_update = 0
+        self.current_frame = 0
+        self.last_update = pg.time.get_ticks()
         # accounting for the states of the player
         self.jumping = False
         self.moving = False
@@ -314,28 +325,35 @@ class Mob(Sprite):
         self.hit_rect.center = self.pos
         self.rect.center = self.pos
     def load_images(self):
-            self.idle_frames = [self.spritesheet.get_image(64,32, TILESIZE,TILESIZE), self.spritesheet.get_image(96,32, TILESIZE,TILESIZE)]
+        self.idle_frames = [self.spritesheet.get_image(0,32, TILESIZE,TILESIZE), self.spritesheet.get_image(32,32, TILESIZE,TILESIZE), self.spritesheet.get_image(192, 32, TILESIZE,TILESIZE)]
+        self.chase_frames = [self.spritesheet.get_image(64, 32, TILESIZE, TILESIZE), self.spritesheet.get_image(96, 32, TILESIZE, TILESIZE), self.spritesheet.get_image(128, 32, TILESIZE, TILESIZE)]
     def animate(self):
             now = pg.time.get_ticks()
-            if not self.jumping and not self.moving:
+            frames = self.chase_frames if self.chasing else self.idle_frames
+            delay = 150 if self.chasing else 350
+        
                 # this determines when to display the next frame
-                if now - self.last_update > 350:
-                    self.last_update = now
-                    self.current_frame = (self.current_frame + 1) % len(self.idle_frames)
-                    bottom = self.rect.bottom
-                    self.image = self.idle_frames[self.current_frame]
-                    self.image.set_colorkey(BLACK)
-                    self.rect = self.image.get_rect()
-                    self.rect.bottom = bottom
-            elif self.moving:
-                if now - self.last_update > 350:
-                    self.last_update = now
-                    self.current_frame = (self.current_frame + 1) % len(self.moving_frames)
-                    bottom = self.rect.bottom
-                    self.image = self.moving_frames[self.current_frame]
-                    self.image.set_colorkey(BLACK)
-                    self.rect = self.image.get_rect()
-                    self.rect.bottom = bottom
+            if now - self.last_update > delay:
+                self.last_update = now
+                self.current_frame = (self.current_frame + 1) % len(frames)
+                
+            bottom = self.rect.bottom
+            frame = frames[self.current_frame % len(frames)]
+            if not self.facing_right:
+                frame = pg.transform.flip(frame, True, False)
+            self.image = frame
+            self.image.set_colorkey(BLACK)
+            self.rect = self.image.get_rect()
+            self.rect.bottom = bottom
+            # elif self.moving:
+            #     if now - self.last_update > 350:
+            #         self.last_update = now
+            #         self.current_frame = (self.current_frame + 1) % len(self.moving_frames)
+            #         bottom = self.rect.bottom
+            #         self.image = self.moving_frames[self.current_frame]
+            #         self.image.set_colorkey(BLACK)
+            #         self.rect = self.image.get_rect()
+            #         self.rect.bottom = bottom
 
    
         
@@ -393,13 +411,13 @@ class Mob(Sprite):
     def follow(self, obj):
         # Stop and do nothing if the player is outside detection range
         if self.pos.distance_to(obj.pos) > self.detect_radius:
+            self.chasing = False
             self.target_pos = None
             self.wander()
             return
+        self.chasing = True
 
-        # Existing A* pathing code stays below...
-        if self.target_pos is None or (self.target_pos - self.pos).length() < 6:
-            ...
+        
         # Only ask A* for a new tile once we reach the center of our current target tile
         if self.target_pos is None or (self.target_pos - self.pos).length() < 6:
             start = (int(self.hit_rect.centerx // TILESIZE), int(self.hit_rect.centery // TILESIZE))
@@ -441,10 +459,17 @@ class Mob(Sprite):
             print("MOBS NOT WANDERING")
             return
 
-        self.animate()
+        
         old_pos = self.pos.copy()
 
         self.follow(self.game.player)
+
+        if self.vel.x < -0.01:
+            self.facing_right = False
+        elif self.vel.x > 0.01:
+            self.facing_right = True
+
+        self.animate()
 
         self.pos += self.vel * self.speed * self.game.dt
 
@@ -475,7 +500,7 @@ class Mob(Sprite):
             self.wander_dir = directions[randint(0, 4)]
 
         # Multiply by 0.5 so they stroll while wandering instead of sprinting
-        self.vel = self.wander_dir * 0.5
+        self.vel = self.wander_dir * 0.3
 
 
 

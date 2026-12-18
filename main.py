@@ -74,6 +74,8 @@ from sprites import *
 from utils import *
 
 
+
+
 class Game:
     def __init__(self):
         #prepare pygame
@@ -99,7 +101,7 @@ class Game:
         self.game_save_file = path.join(self.game_dir, "highscore.txt")
         #path to images and sounds folders
         self.img_dir = path.join(self.game_dir, 'images')
-        self.spritesheet = Spritesheet(path.join(self.img_dir, "sprite_sheet.png"))
+        self.spritesheet = Spritesheet(path.join(self.img_dir, "sprite_sheet_clean.png"))
         self.snd_dir = path.join(self.game_dir, 'sounds')
 
         self.map = Map(path.join(self.game_dir, map))
@@ -165,11 +167,11 @@ class Game:
                             self.player = Player(self, col, row)
         print("Mobs spawned:", len(self.all_mobs))
         #loads and plays background music in a loop
-        pg.mixer.music.load(path.join(self.snd_dir, "background_music.wav"))
-        pg.mixer.music.set_volume(0.1)
+        pg.mixer.music.load(path.join(self.snd_dir, "background_music.mp3"))
+        pg.mixer.music.set_volume(0.5)
         pg.mixer.music.play(loops=-1)
         self.score = 0
-        self.level_time = 5 # 2 minutes in seconds
+        self.level_time = 60 # 1 minutes in seconds
         self.time_up = False
        
     
@@ -230,14 +232,14 @@ class Game:
         self.all_FloorTiles.draw(self.screen)
         self.all_sprites.draw(self.screen)
         draw_status_bar(self.screen, 20, 20, self.player.hp)
-        self.draw_text("Frames per second: " + str(floor(1/self.dt) ), 24, WHITE, WIDTH/2, HEIGHT/4)
+        self.draw_text("Frames per second: " + str(floor(1/self.dt) ), 24, WHITE, 110, HEIGHT - 30)
         self.draw_text(f"Coins: {self.player.coins}" , 24, WHITE, WIDTH/2, HEIGHT/8)
         self.draw_text(f"Highscore: {self.highscore}" , 24, WHITE, WIDTH/2, HEIGHT/11)
         # self.draw_text(f"HP: {self.player.hp}" , 24, RED, WIDTH/2, HEIGHT/16)
 
         mins, secs = divmod(int(self.level_time), 60)
         timer_color = RED if self.level_time <= 15 else WHITE
-        self.draw_text(f"Time: {mins:02d}:{secs:02d}", 24, timer_color, WIDTH - 90, 20)
+        self.draw_text(f"Time: {mins:02d}:{secs:02d}", 24, timer_color, WIDTH / 2, HEIGHT / 17)
         pg.display.flip()
 
     def show_start_screen(self):

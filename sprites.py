@@ -72,6 +72,8 @@ class Player(Sprite):
         self.moving = False
         self.cofric = -0.1
         self.facing_right = True
+        self.revealed = False
+        self.invisible = False
         self.load_images()
         
         # print("player instance created")
@@ -87,20 +89,28 @@ class Player(Sprite):
             # self.vel.x = -PLAYER_SPEED
             self.acc.x = -PLAYER_ACC
             self.facing_right = False
+            if not self.invisible:
+                self.revealed = True
 
         if keys[pg.K_d] or keys[pg.K_RIGHT]:
             # self.vx = PLAYER_SPEED
             # self.vel.x = PLAYER_SPEED
             self.acc.x = PLAYER_ACC
             self.facing_right = True
+            if not self.invisible:
+                self.revealed = True
         if keys[pg.K_w] or keys[pg.K_UP]:
             # self.vy = -PLAYER_SPEED
             # self.vel.y = -PLAYER_SPEED
             self.acc.y = -PLAYER_ACC
+            if not self.invisible:
+                self.revealed = True
         if keys[pg.K_s] or keys[pg.K_DOWN]:
             # self.vy= PLAYER_SPEED
             # self.vel.y= PLAYER_SPEED
             self.acc.y = PLAYER_ACC
+            if not self.invisible:
+                self.revealed = True
         if keys [pg.K_SPACE]:
             self.pew()
         #check to see if player is moving diagonally
@@ -139,6 +149,10 @@ class Player(Sprite):
                 frame = pg.transform.flip(frame, True, False)
             self.image = frame
             self.image.set_colorkey(BLACK)
+            if self.invisible:
+                self.image.set_alpha(100)  # semi-transparent (0 = gone, 255 = solid)
+            else:
+                self.image.set_alpha(255)
             self.rect = self.image.get_rect()
             self.rect.bottom = bottom
                 
@@ -201,6 +215,10 @@ class Player(Sprite):
                 Particle(self.game, hits[0].rect.x, hits[0].rect.y)
                 hits[0].kill()
             # print(str(len(self.game.all_particles)))
+        
+        hits = pg.sprite.spritecollide(self, self.game.all_powerups, True)
+        for powerup in hits:
+            powerup.apply(self)
 
     
         self.hit_rect.centerx = self.pos.x
@@ -250,6 +268,16 @@ class Player(Sprite):
                     f.write(str(self.game.score))
             self.game.playing = False
             return
+
+        if self.invisible and pg.time.get_ticks() >= self.invis_end_time:
+            self.invisible = False
+            self.revealed = True
+    def activate_invisibility(self, duration):
+        self.invisible = True
+        self.revealed = False
+        self.invis_end_time = pg.time.get_ticks() + duration
+        self.game.invisibility_snd.play()
+
                 
                 
 #new object type Wall that is green
@@ -410,7 +438,7 @@ class Mob(Sprite):
 
     def follow(self, obj):
         # Stop and do nothing if the player is outside detection range
-        if self.pos.distance_to(obj.pos) > self.detect_radius:
+        if not obj.revealed or self.pos.distance_to(obj.pos) > self.detect_radius:
             self.chasing = False
             self.target_pos = None
             self.wander()
@@ -455,6 +483,8 @@ class Mob(Sprite):
         else:
             self.vel = vec(0, 0)
     def update(self):
+        if self.game.time_stopped:
+            return
         if not self.game.playing:
             print("MOBS NOT WANDERING")
             return
@@ -656,6 +686,8 @@ class Boss(Sprite):
         self.vel = vec(0, 0)
 
     def update(self):
+        if self.game.time_stopped:
+            return
         if not self.game.playing:
             return
 
@@ -670,7 +702,42 @@ class Boss(Sprite):
         self.hit_rect.center = self.pos
         self.rect.center = self.pos
 
+class Invisibility(Sprite):
+    def __init__(self, game, x, y, duration = 10000):
+        self.groups = game.all_sprites, game.all_powerups
+        Sprite.__init__(self, self.groups)
+        self.game = game
+        self.duration = duration
+         # pg.draw.circle(self.image, GOLD, (TILESIZE/2, TILESIZE/2), TILESIZE/2)
+        # self.image.fill(GREEN)
+        
+        self.image = pg.Surface((TILESIZE/2, TILESIZE/2))
+        pg.draw.circle(self.image, PURPLE, (TILESIZE/4, TILESIZE/4), TILESIZE/4)
+        self.image.set_colorkey(BLACK)
+        self.rect = self.image.get_rect()
+        self.pos = vec(x, y) * TILESIZE + vec(TILESIZE / 2, TILESIZE / 2)
+        self.rect.center = self.pos
 
+    def apply(self, player):
+        player.activate_invisibility(self.duration)
+
+class Timestop(Sprite):
+    def __init__(self, game, x, y, duration=7000):
+        self.groups = game.all_sprites, game.all_powerups
+        Sprite.__init__(self, self.groups)
+        self.game = game
+        self.duration = duration
+
+        self.image = pg.Surface((TILESIZE, TILESIZE))
+        self.image.set_colorkey(BLACK)
+        pg.draw.circle(self.image, LIGHT_GREEN, (TILESIZE / 2, TILESIZE / 2), TILESIZE / 2)
+
+        self.rect = self.image.get_rect()
+        self.pos = vec(x, y) * TILESIZE + vec(TILESIZE / 2, TILESIZE / 2)
+        self.rect.center = self.pos
+
+    def apply(self, player):
+        self.game.activate_time_stop(self.duration)
        
 
 

@@ -73,7 +73,7 @@ from settings import *
 from sprites import *
 from utils import *
 
-
+pg.FULLSCREEN
 
 
 class Game:
@@ -83,7 +83,8 @@ class Game:
         #prepares mixer module to play sounds/music
         pg.mixer.init()
         #display is a module with a function set_mode that sets up the screen
-        self.screen = pg.display.set_mode((WIDTH, HEIGHT))
+        self.screen = pg.display.set_mode((WIDTH, HEIGHT), pg.SCALED | pg.FULLSCREEN)
+        self.fullscreen = True
         print('game class initialized')
         #instantiate clock object to control time
         self.clock = pg.time.Clock()
@@ -92,6 +93,8 @@ class Game:
         self.score = 0
         self.highscore = 0
         self.font_name = pg.font.match_font('arial')
+        self.levels = ['level1.txt', 'level2.txt', 'level3.txt', 'level4.txt', 'level5.txt']
+        self.level_index = 0
        
 
     def load_data(self, map):
@@ -112,6 +115,8 @@ class Game:
         self.hurt_snd = pg.mixer.Sound(path.join(self.snd_dir, "hurt.wav"))
         self.go_snd = pg.mixer.Sound(path.join(self.snd_dir, "cry.mp3"))
         self.boss_snd = pg.mixer.Sound(path.join(self.snd_dir, "rage.wav"))
+        self.invisibility_snd = pg.mixer.Sound(path.join(self.snd_dir, "invisibility.wav"))
+        self.time_stop_sound = pg.mixer.Sound(path.join(self.snd_dir, "time_stop.wav"))
 
         #want to see if file exists and create if not
         try:
@@ -134,7 +139,7 @@ class Game:
 
     def new(self):
     #instantiate sprite classes here
-        self.load_data('level1.txt')
+        self.load_data('level2.txt')
         self.all_sprites = pg.sprite.Group()
         self.all_walls = pg.sprite.Group()
         self.all_mobs = pg.sprite.Group()
@@ -143,6 +148,7 @@ class Game:
         self.all_pews = pg.sprite.Group()
         self.all_FloorTiles = pg.sprite.Group()
         self.all_bosses = pg.sprite.Group()
+        self.all_powerups = pg.sprite.Group()
         
 
         #creating the map and instantiating the player class
@@ -159,8 +165,11 @@ class Game:
                 #     FloorTile(self, col, row, (32, 128))
                 if tile == 'S':
                     SideWall(self, col, row, (192, 96))
-                # if tile == 'I'
-                #     FlootTile(self, )
+                if tile == 'I':
+                    Invisibility(self, col, row)
+                if tile == 'T':
+                    Timestop(self, col, row)
+               
         for row, tiles in enumerate(self.map.data):
                     for col, tile in enumerate(tiles):
                         if tile == 'P':
@@ -173,6 +182,8 @@ class Game:
         self.score = 0
         self.level_time = 60 # 1 minutes in seconds
         self.time_up = False
+        self.time_stopped = False
+        self.time_stop_end = 0
        
     
         
@@ -198,12 +209,18 @@ class Game:
                 if self.playing:
                     self.playing = False
                 self.running = False
+            if event.type == pg.KEYDOWN:
+                if event.key == pg.K_F11 or event.key == pg.K_f or event.key == pg.K_ESCAPE:
+                    self.toggle_fullscreen()
     #this line of code handles processing of changes based on input
 
     def update(self):
         self.all_sprites.update()
-        if self.level_time > 0:
-            self.level_time -= self.dt
+        if self.time_stopped and pg.time.get_ticks() >= self.time_stop_end:
+            self.time_stopped = False
+
+        if not self.time_stopped and self.level_time > 0:
+            self.level_time -= self.dt  # pause countdown during time stop
             if self.level_time <= 0:
                 self.level_time = 0
                 self.time_up = True
@@ -294,7 +311,17 @@ class Game:
                         # Any key press (other than ESC) continues or replays
                         waiting = False
                     waiting = False
-                    
+    def toggle_fullscreen(self):
+        self.fullscreen = not self.fullscreen
+        if self.fullscreen:
+            self.screen = pg.display.set_mode((WIDTH, HEIGHT), pg.SCALED | pg.FULLSCREEN)
+        else:
+            self.screen = pg.display.set_mode((WIDTH, HEIGHT), pg.SCALED)
+
+    def activate_time_stop(self, duration=5000):
+        self.time_stopped = True
+        self.time_stop_end = pg.time.get_ticks() + duration
+        self.time_stop_sound.play()
 if __name__ == "__main__":
     g = Game()
     g.show_start_screen()

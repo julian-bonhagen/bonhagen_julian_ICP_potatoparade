@@ -44,7 +44,7 @@ class Player(Sprite):
         Sprite.__init__(self, self.groups)
         self.game = game
         #this provides us with raster images for use in animation or otherwise
-        self.spritesheet = Spritesheet(path.join(self.game.img_dir, "sprite_sheet.png"))
+        self.spritesheet = self.game.spritesheet
         self.image = pg.Surface((TILESIZE, TILESIZE))
         self.image = self.spritesheet.get_image(0, 0, TILESIZE, TILESIZE)
         self.image.set_colorkey(BLACK)
@@ -219,15 +219,29 @@ class Player(Sprite):
                 if self.hp <= 0:
                     pg.mixer.music.stop()
                     self.game.go_snd.play()
-                    self.game.playing = False
-                    self.game.show_go_screen()
+
+                   
                     if self.game.score > self.game.highscore:
                         self.game.highscore = self.game.score
                         with open(path.join(self.game.game_dir, self.game.game_save_file), 'w') as f:
                             f.write(str(self.game.score))
+                    self.game.playing = False
+                    print("game over")
                     
                    
                     print("game over")
+
+        # 1-hit kill if the giant monster touches the player
+        if pg.sprite.spritecollide(self, self.game.all_bosses, False, collide_hit_rect):
+            self.hp = 0
+            pg.mixer.music.stop()
+            self.game.go_snd.play()
+            if self.game.score > self.game.highscore:
+                self.game.highscore = self.game.score
+                with open(path.join(self.game.game_dir, self.game.game_save_file), 'w') as f:
+                    f.write(str(self.game.score))
+            self.game.playing = False
+            return
                 
                 
 #new object type Wall that is green
@@ -261,7 +275,7 @@ class Mob(Sprite):
         Sprite.__init__(self, self.groups)
         self.game = game
         # this provides us wtih raster images for use in animation or otherwise
-        self.spritesheet = Spritesheet(path.join(self.game.img_dir, "sprite_sheet.png"))
+        self.spritesheet = self.game.spritesheet
         self.image = pg.Surface((TILESIZE, TILESIZE))
         self.image = self.spritesheet.get_image(64,0,TILESIZE, TILESIZE)
         self.image.set_colorkey(BLACK)
@@ -274,6 +288,11 @@ class Mob(Sprite):
         self.vel = vec(1,0)
         self.pos = vec(x,y) * TILESIZE + vec(TILESIZE / 2, TILESIZE / 2)
         self.target_pos = None
+        self.detect_radius = TILESIZE * 12
+
+        self.wander_timer = 0
+        self.wander_delay = randint(1000, 2500)
+        self.wander_dir = vec(0, 0)
         # self.x = x * TILESIZE
         # self.y = y * TILESIZE
 
@@ -372,6 +391,15 @@ class Mob(Sprite):
         return path
 
     def follow(self, obj):
+        # Stop and do nothing if the player is outside detection range
+        if self.pos.distance_to(obj.pos) > self.detect_radius:
+            self.target_pos = None
+            self.wander()
+            return
+
+        # Existing A* pathing code stays below...
+        if self.target_pos is None or (self.target_pos - self.pos).length() < 6:
+            ...
         # Only ask A* for a new tile once we reach the center of our current target tile
         if self.target_pos is None or (self.target_pos - self.pos).length() < 6:
             start = (int(self.hit_rect.centerx // TILESIZE), int(self.hit_rect.centery // TILESIZE))
@@ -409,6 +437,10 @@ class Mob(Sprite):
         else:
             self.vel = vec(0, 0)
     def update(self):
+        if not self.game.playing:
+            print("MOBS NOT WANDERING")
+            return
+
         self.animate()
         old_pos = self.pos.copy()
 
@@ -429,6 +461,21 @@ class Mob(Sprite):
         # If the mob got blocked and barely moved, force a new path next frame
         if (self.pos - old_pos).length() < 0.2:
             self.target_pos = None
+            if self.wander_dir.length() > 0:
+                self.wander_timer = 0
+
+
+    def wander(self):
+        now = pg.time.get_ticks()
+        if now - self.wander_timer > self.wander_delay:
+            self.wander_timer = now
+            self.wander_delay = randint(1000, 2500)
+            # Pick up, down, left, right, or pause briefly
+            directions = [vec(1, 0), vec(-1, 0), vec(0, 1), vec(0, -1), vec(0, 0)]
+            self.wander_dir = directions[randint(0, 4)]
+
+        # Multiply by 0.5 so they stroll while wandering instead of sprinting
+        self.vel = self.wander_dir * 0.5
 
 
 
@@ -467,7 +514,7 @@ class Wall(Sprite):
         self.groups = game.all_sprites, game.all_walls
         Sprite.__init__(self, self.groups)
         self.game = game
-        self.spritesheet = Spritesheet(path.join(self.game.img_dir, "sprite_sheet.png"))
+        self.spritesheet = self.game.spritesheet
         self.image = pg.Surface((TILESIZE, TILESIZE))
         self.image = self.spritesheet.get_image(tile_pos[0], tile_pos[1], TILESIZE, TILESIZE)
         self.image.set_colorkey(BLACK)
@@ -487,7 +534,7 @@ class FloorTile(Wall):
         self.groups = game.all_FloorTiles
         Sprite.__init__(self, self.groups)
         self.game = game
-        self.spritesheet = Spritesheet(path.join(self.game.img_dir, "sprite_sheet.png"))
+        self.spritesheet = self.game.spritesheet
         self.image = pg.Surface((TILESIZE, TILESIZE))
         self.image = self.spritesheet.get_image(tile_pos[0], tile_pos[1], TILESIZE, TILESIZE)
         self.image.set_colorkey(BLACK)
@@ -511,7 +558,7 @@ class Coin(Sprite):
         self.groups = game.all_sprites, game.all_coins
         Sprite.__init__(self, self.groups)
         self.game = game
-        self.spritesheet = Spritesheet(path.join(self.game.img_dir, "sprite_sheet.png"))
+        self.spritesheet = self.game.spritesheet
         self.image = pg.Surface((TILESIZE, TILESIZE))
         # self.image 
         # pg.draw.circle(self.image, GOLD, (TILESIZE/2, TILESIZE/2), TILESIZE/2)
@@ -553,9 +600,50 @@ class Coin(Sprite):
             self.image.set_colorkey(BLACK)
             self.rect = self.image.get_rect()
             self.rect.topleft = pos
-        
+
+    
     def update(self):
         self.animate()
+
+class Boss(Sprite):
+    def __init__(self, game, x, y):
+        # Put it in all_sprites so it draws/updates, and all_bosses for 1-hit checks
+        self.groups = game.all_sprites, game.all_bosses
+        Sprite.__init__(self, self.groups)
+        self.game = game
+        self.spritesheet = self.game.spritesheet
+
+        # Scale up the farmer sprite to 3x tile size (or swap in any other sprite coords)
+        base_img = self.spritesheet.get_image(160, 32, TILESIZE, TILESIZE)
+        base_img.set_colorkey(BLACK)
+        self.size = TILESIZE * 4
+        self.image = pg.transform.scale(base_img, (self.size, self.size))
+
+        self.rect = self.image.get_rect()
+        self.pos = vec(x, y)
+        self.rect.center = self.pos
+
+        # Slightly smaller hit_rect so 1-hit deaths feel fair around transparent edges
+        self.hit_rect = pg.Rect(0, 0, self.size * 0.7, self.size * 0.7)
+        self.hit_rect.center = self.pos
+
+        self.speed = MOB_SPEED * 0.9  # Slightly slower than player, but unstoppable
+        self.vel = vec(0, 0)
+
+    def update(self):
+        if not self.game.playing:
+            return
+
+        # Chase directly toward the player (ignores walls completely)
+        direction = self.game.player.pos - self.pos
+        if direction.length() > 0:
+            self.vel = direction.normalize()
+        else:
+            self.vel = vec(0, 0)
+
+        self.pos += self.vel * self.speed * self.game.dt
+        self.hit_rect.center = self.pos
+        self.rect.center = self.pos
 
 
        

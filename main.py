@@ -86,7 +86,7 @@ class Game:
         #instantiate clock object to control time
         self.clock = pg.time.Clock()
         self.running = True
-        self.playing = True
+        self.playing = False
         self.score = 0
         self.highscore = 0
         self.font_name = pg.font.match_font('arial')
@@ -99,6 +99,7 @@ class Game:
         self.game_save_file = path.join(self.game_dir, "highscore.txt")
         #path to images and sounds folders
         self.img_dir = path.join(self.game_dir, 'images')
+        self.spritesheet = Spritesheet(path.join(self.img_dir, "sprite_sheet.png"))
         self.snd_dir = path.join(self.game_dir, 'sounds')
 
         self.map = Map(path.join(self.game_dir, map))
@@ -108,6 +109,7 @@ class Game:
         self.pickup_snd.set_volume(0.3)
         self.hurt_snd = pg.mixer.Sound(path.join(self.snd_dir, "hurt.wav"))
         self.go_snd = pg.mixer.Sound(path.join(self.snd_dir, "cry.mp3"))
+        self.boss_snd = pg.mixer.Sound(path.join(self.snd_dir, "rage.wav"))
 
         #want to see if file exists and create if not
         try:
@@ -138,6 +140,7 @@ class Game:
         self.all_particles = pg.sprite.Group()
         self.all_pews = pg.sprite.Group()
         self.all_FloorTiles = pg.sprite.Group()
+        self.all_bosses = pg.sprite.Group()
         
 
         #creating the map and instantiating the player class
@@ -160,21 +163,29 @@ class Game:
                     for col, tile in enumerate(tiles):
                         if tile == 'P':
                             self.player = Player(self, col, row)
+        print("Mobs spawned:", len(self.all_mobs))
         #loads and plays background music in a loop
         pg.mixer.music.load(path.join(self.snd_dir, "background_music.wav"))
         pg.mixer.music.set_volume(0.1)
         pg.mixer.music.play(loops=-1)
+        self.score = 0
+        self.level_time = 5 # 2 minutes in seconds
+        self.time_up = False
+       
+    
         
         
        
 
     def run(self):
-        while self.running:
-            #sets the delta time property and runs the tick function at FPS/1000
-            self.dt = self.clock.tick(FPS) /1000
-            self.events() #this gets player input
-            self.update() #this updates the game
-            self.draw() #this draws sprites
+        print("Mobs at start of run():")
+        for m in self.all_mobs:
+            print(m.pos, "tile:", (int(m.pos.x // TILESIZE), int(m.pos.y // TILESIZE)))
+        while self.playing:
+            self.dt = self.clock.tick(FPS) / 1000
+            self.events()
+            self.update()
+            self.draw()
 
     def events(self): 
         for event in pg.event.get():
@@ -189,6 +200,21 @@ class Game:
 
     def update(self):
         self.all_sprites.update()
+        if self.level_time > 0:
+            self.level_time -= self.dt
+            if self.level_time <= 0:
+                self.level_time = 0
+                self.time_up = True
+                # Later: spawn the giant boss or kill the player here
+                print("TIME'S UP!")
+                Boss(self, WIDTH / 2, -TILESIZE * 2)
+                pg.mixer.music.stop()
+                pg.mixer.Sound.play(self.boss_snd)
+                pg.mixer.music.load(path.join(self.snd_dir, "boss_music.ogg"))
+                pg.mixer.music.set_volume(0.5)
+                pg.mixer.music.play(loops=-1)
+            
+                    
 
 
     def draw_text(self, text, size, color, x, y):
@@ -203,11 +229,27 @@ class Game:
         self.screen.fill(GREEN)
         self.all_FloorTiles.draw(self.screen)
         self.all_sprites.draw(self.screen)
+        draw_status_bar(self.screen, 20, 20, self.player.hp)
         self.draw_text("Frames per second: " + str(floor(1/self.dt) ), 24, WHITE, WIDTH/2, HEIGHT/4)
         self.draw_text(f"Coins: {self.player.coins}" , 24, WHITE, WIDTH/2, HEIGHT/8)
         self.draw_text(f"Highscore: {self.highscore}" , 24, WHITE, WIDTH/2, HEIGHT/11)
-        self.draw_text(f"HP: {self.player.hp}" , 24, RED, WIDTH/2, HEIGHT/16)
+        # self.draw_text(f"HP: {self.player.hp}" , 24, RED, WIDTH/2, HEIGHT/16)
+
+        mins, secs = divmod(int(self.level_time), 60)
+        timer_color = RED if self.level_time <= 15 else WHITE
+        self.draw_text(f"Time: {mins:02d}:{secs:02d}", 24, timer_color, WIDTH - 90, 20)
         pg.display.flip()
+
+    def show_start_screen(self):
+        self.screen.fill(BLACK)
+        self.draw_text("POTATO ESCAPE", 64, GOLD, WIDTH / 2, HEIGHT / 4)
+        self.draw_text("WASD or Arrows to Move  |  SPACE to Shoot", 22, WHITE, WIDTH / 2, HEIGHT / 2)
+        self.draw_text("Collect coins and dodge the farmers!", 22, GREEN, WIDTH / 2, HEIGHT / 2 + 40)
+        self.draw_text("Press any key to play (ESC to quit)", 24, WHITE, WIDTH / 2, HEIGHT * 3 / 4)
+        pg.display.flip()
+        self.wait_for_key()
+        if self.running:
+            self.playing = True
 
     def show_go_screen(self):
 
@@ -219,6 +261,7 @@ class Game:
         self.screen.fill(BLACK)
         self.draw_text("GAME OVER!", 64, RED, WIDTH / 2, HEIGHT / 4)
         self.draw_text(f"Final Score: {self.score}", 32, WHITE, WIDTH / 2, HEIGHT / 2)
+        self.draw_text("Press any key to play again", 22, WHITE, WIDTH / 2, HEIGHT * 5 /6)
 
         if self.score > self.highscore:
             self.draw_text("NEW HIGH SCORE!", 28, GOLD, WIDTH / 2, HEIGHT / 2 + 45)
@@ -232,21 +275,27 @@ class Game:
         self.wait_for_key()
 
     def wait_for_key(self):
-        pg.event.clear()  
+        pg.time.wait(300)
+        pg.event.clear()
         waiting = True
         while waiting:
-        #loops through new inputs to see what user is doing
+            self.clock.tick(FPS)
             for event in pg.event.get():
-                #if they close the window quit
                 if event.type == pg.QUIT:
                     waiting = False
                     self.running = False
-                #waits till key is released so it feels smoother
-                if event.type == pg.KEYUP and event.key == pg.K_ESCAPE:
+                elif event.type == pg.KEYUP:
+                    if event.key == pg.K_ESCAPE:
+                        waiting = False
+                        self.running = False
+                    else:
+                        # Any key press (other than ESC) continues or replays
+                        waiting = False
                     waiting = False
-                    self.running = False
+                    
 if __name__ == "__main__":
     g = Game()
+    g.show_start_screen()
 
 while g.running:
     g.new()

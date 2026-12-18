@@ -111,23 +111,25 @@ class Player(Sprite):
             self.acc.y = PLAYER_ACC
             if not self.invisible:
                 self.revealed = True
-        if keys [pg.K_SPACE]:
-            self.pew()
+        # if keys [pg.K_SPACE]:
+        #     self.pew()
         #check to see if player is moving diagonally
         # if self.vel.x != 0 and self.vel.y != 0:
         #     self.vel *= 0.7071
-    def pew(self):
-        mpos = pg.mouse.get_pos()
-        print(mpos)
-        targetx = mpos[0]
-        targety = mpos[1]
-        dx = targetx - self.rect.centerx
-        dy = targety - self.rect.centery
-        angle = atan2(dy, dx)
-        speed_x = 10 * cos(angle)
-        speed_y = 10 * sin(angle)
-        angle = atan2(dy, dx)
-        PewPew(self.game, self.rect.centerx, self.rect.centery, TILESIZE/8, TILESIZE/8, speed_x, speed_y)
+
+
+    # def pew(self):
+    #     mpos = pg.mouse.get_pos()
+    #     print(mpos)
+    #     targetx = mpos[0]
+    #     targety = mpos[1]
+    #     dx = targetx - self.rect.centerx
+    #     dy = targety - self.rect.centery
+    #     angle = atan2(dy, dx)
+    #     speed_x = 10 * cos(angle)
+    #     speed_y = 10 * sin(angle)
+    #     angle = atan2(dy, dx)
+    #     PewPew(self.game, self.rect.centerx, self.rect.centery, TILESIZE/8, TILESIZE/8, speed_x, speed_y)
 
     def jump(self):
         pass
@@ -207,13 +209,13 @@ class Player(Sprite):
         # self.pos += self.vel + self.game.dt + 0.5 * self.acc
         # self.pos += self.vel * self.game.dt
         hits = pg.sprite.spritecollide(self, self.game.all_coins, True)
-        if hits:
+        for coin in hits:
             self.coins += 1
             self.game.score += 1
             self.game.pickup_snd.play()
             for i in range (50):
                 Particle(self.game, hits[0].rect.x, hits[0].rect.y)
-                hits[0].kill()
+                # hits[0].kill()
             # print(str(len(self.game.all_particles)))
         
         hits = pg.sprite.spritecollide(self, self.game.all_powerups, True)
@@ -232,7 +234,7 @@ class Player(Sprite):
         #begins counting cooldown time for mob hits
 
         #damage player only if the cooldown time (1 second) has passed
-        if self.hit_cooldown.delta >= self.invulnerable_duration:
+        if self.hit_cooldown.delta >= self.invulnerable_duration and not self.invisible:
             if pg.sprite.spritecollide(self, self.game.all_mobs, False):
                 self.hp -= MOB_DAMAGE
                 self.game.hurt_snd.play()
@@ -247,25 +249,25 @@ class Player(Sprite):
                     self.game.go_snd.play()
 
                    
-                    if self.game.score > self.game.highscore:
-                        self.game.highscore = self.game.score
-                        with open(path.join(self.game.game_dir, self.game.game_save_file), 'w') as f:
-                            f.write(str(self.game.score))
+                    # if self.game.score > self.game.highscore:
+                    #     self.game.highscore = self.game.score
+                    #     with open(path.join(self.game.game_dir, self.game.game_save_file), 'w') as f:
+                    #         f.write(str(self.game.score))
                     self.game.playing = False
-                    print("game over")
+                    # print("game over")
                     
                    
-                    print("game over")
+                    # print("game over")
 
         # 1-hit kill if the giant monster touches the player
         if pg.sprite.spritecollide(self, self.game.all_bosses, False, collide_hit_rect):
             self.hp = 0
             pg.mixer.music.stop()
             self.game.go_snd.play()
-            if self.game.score > self.game.highscore:
-                self.game.highscore = self.game.score
-                with open(path.join(self.game.game_dir, self.game.game_save_file), 'w') as f:
-                    f.write(str(self.game.score))
+            # if self.game.score > self.game.highscore:
+            #     self.game.highscore = self.game.score
+            #     with open(path.join(self.game.game_dir, self.game.game_save_file), 'w') as f:
+            #         f.write(str(self.game.score))
             self.game.playing = False
             return
 
@@ -486,7 +488,7 @@ class Mob(Sprite):
         if self.game.time_stopped:
             return
         if not self.game.playing:
-            print("MOBS NOT WANDERING")
+
             return
 
         
@@ -703,7 +705,7 @@ class Boss(Sprite):
         self.rect.center = self.pos
 
 class Invisibility(Sprite):
-    def __init__(self, game, x, y, duration = 10000):
+    def __init__(self, game, x, y, duration = 6500):
         self.groups = game.all_sprites, game.all_powerups
         Sprite.__init__(self, self.groups)
         self.game = game
